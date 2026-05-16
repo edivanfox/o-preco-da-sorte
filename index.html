@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>O Preço da Sorte - Sistema Inteligente</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      background: #050505;
+      color: white;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .mode-btn {
+      transition: 0.2s;
+    }
+
+    .mode-btn.active {
+      background: #10b981;
+      color: black;
+    }
+
+    .card {
+      background: #0c0c0c;
+      border: 1px solid #1f1f1f;
+      border-radius: 32px;
+    }
+
+    .green-border {
+      border: 1px solid #10b981;
+    }
+
+    .ball {
+      width: 52px;
+      height: 52px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 18px;
+    }
+
+    .history-ball {
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 18px;
+    }
+
+    .volante-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: #101010;
+      border: 1px solid #262626;
+      font-weight: 800;
+      transition: 0.15s;
+    }
+
+    .volante-btn:hover {
+      border-color: #10b981;
+      transform: scale(1.04);
+    }
+
+    .volante-btn.active {
+      background: #10b981;
+      color: black;
+      border-color: #10b981;
+      box-shadow: 0 0 15px rgba(16, 185, 129, .4);
+    }
+
+    .arrow-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      background: #151515;
+      font-size: 24px;
+      transition: 0.15s;
+    }
+
+    .arrow-btn:hover {
+      background: #202020;
+    }
+
+    .disabled {
+      opacity: 0.25;
+      pointer-events: none;
+    }
+
+    .bar-bg {
+      width: 100%;
+      height: 12px;
+      background: #232323;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill-green {
+      height: 100%;
+      background: #10b981;
+      border-radius: 999px;
+    }
+
+    .bar-fill-red {
+      height: 100%;
+      background: #ef4444;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="loginScreen" class="fixed inset-0 z-50 bg-[#050505] flex items-center justify-center p-6">
+    <div class="w-full max-w-md card p-8 border border-zinc-800 shadow-2xl">
+      <div class="text-center mb-8">
+        <h2 class="text-4xl font-black text-yellow-500 tracking-tight leading-none">O PREÇO DA SORTE</h2>
+        <p class="text-zinc-400 text-sm mt-3">Plataforma Exclusiva para Assinantes</p>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-5">
+        <div>
+          <label class="block text-zinc-400 text-sm font-bold mb-2">E-mail de Cadastro</label>
+          <input type="email" id="loginEmail" required
+            class="w-full bg-[#121212] border border-zinc-800 rounded-2xl px-5 py-4 text-white focus:outline-none focus:border-emerald-500 transition text-lg"
+            placeholder="seu@email.com">
+        </div>
+
+        <div>
+          <label class="block text-zinc-400 text-sm font-bold mb-2">Sua Senha</label>
+          <input type="password" id="loginPassword" required
+            class="w-full bg-[#121212] border border-zinc-800 rounded-2xl px-5 py-4 text-white focus:outline-none focus:border-emerald-500 transition text-lg"
+            placeholder="••••••••">
+        </div>
+
+        <button type="submit" id="loginBtn"
+          class="w-full bg-emerald-500 hover:bg-emerald-400 transition text-black font-black text-xl py-4 rounded-2xl mt-4 shadow-lg shadow-emerald-500/10">
+          ENTRAR NO SISTEMA
+        </button>
+      </form>
+      
+      <p class="text-center text-xs text-zinc-600 mt-6">
+        Acesso automático para compradores do plano mensal Hotmart. Verifique sua caixa de entrada.
+      </p>
+    </div>
+  </div>
+
+  <div id="appContent" class="hidden">
+    <header class="border-b border-zinc-900">
+      <div class="max-w-7xl mx-auto px-6 py-10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+        <div>
+          <h1 class="text-5xl md:text-7xl font-black text-yellow-500 leading-none">O PREÇO DA SORTE</h1>
+          <p class="text-zinc-400 text-xl md:text-2xl mt-5">Inteligência Estatística para Loterias</p>
+        </div>
+
+        <div class="flex items-center gap-4 w-full lg:w-auto justify-between lg:justify-start">
+          <div class="flex gap-3">
+            <button id="megaBtn" onclick="trocarModo('mega')" class="mode-btn active bg-zinc-800 px-5 py-3 md:px-7 md:py-4 rounded-3xl text-xl md:text-2xl font-black">
+              Mega-Sena
+            </button>
+            <button id="lotofacilBtn" onclick="trocarModo('lotofacil')" class="mode-btn bg-zinc-800 px-5 py-3 md:px-7 md:py-4 rounded-3xl text-xl md:text-2xl font-black">
+              Lotofácil
+            </button>
+          </div>
+          
+          <button onclick="handleLogout()" class="border border-zinc-800 hover:border-red-500/40 hover:bg-red-950/20 text-zinc-500 hover:text-red-400 transition px-4 py-3 md:py-4 rounded-2xl text-sm font-bold">
+            Sair
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <section class="max-w-7xl mx-auto px-6 mt-8">
+      <div class="card p-8">
+        <div class="grid lg:grid-cols-2 gap-10">
+          <div class="lg:border-r border-zinc-800 lg:pr-10">
+            <div class="flex justify-between items-start gap-4">
+              <div>
+                <h2 class="text-4xl md:text-5xl font-black text-yellow-500">Mega-Sena</h2>
+                <p id="megaInfo" class="text-zinc-400 text-xl md:text-2xl mt-4">Carregando...</p>
+              </div>
+              <div class="flex gap-3">
+                <button id="megaPrev" onclick="navegarHistorico('mega',1)" class="arrow-btn">◀</button>
+                <button id="megaNext" onclick="navegarHistorico('mega',-1)" class="arrow-btn">▶</button>
+              </div>
+            </div>
+            <div id="megaNumeros" class="flex flex-wrap gap-3 mt-8"></div>
+          </div>
+
+          <div>
+            <div class="flex justify-between items-start gap-4">
+              <div>
+                <h2 class="text-4xl md:text-5xl font-black text-emerald-400">Lotofácil</h2>
+                <p id="lotofacilInfo" class="text-zinc-400 text-xl md:text-2xl mt-4">Carregando...</p>
+              </div>
+              <div class="flex gap-3">
+                <button id="lotofacilPrev" onclick="navegarHistorico('lotofacil',1)" class="arrow-btn">◀</button>
+                <button id="lotofacilNext" onclick="navegarHistorico('lotofacil',-1)" class="arrow-btn">▶</button>
+              </div>
+            </div>
+            <div id="lotofacilNumeros" class="flex flex-wrap gap-3 mt-8"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <main class="max-w-7xl mx-auto px-6 py-8 grid xl:grid-cols-3 gap-6">
+      <section class="card green-border p-7">
+        <h2 class="text-4xl font-black text-yellow-500 leading-tight">🎯 Gerador<br>Racional</h2>
+        <p id="geradorDescricao" class="text-zinc-400 text-xl mt-5">Geração estatística inteligente baseada nos últimos concursos.</p>
+        <button onclick="gerarPalpite()" class="w-full bg-emerald-500 hover:bg-emerald-400 transition text-black font-black text-2xl py-5 rounded-3xl mt-8">
+          GERAR PALPITE
+        </button>
+        <div id="resultadoGerador" class="flex flex-wrap justify-center gap-3 mt-8 min-h-[120px]"></div>
+      </section>
+
+      <section class="card green-border p-7">
+        <h2 class="text-4xl font-black text-emerald-400 leading-tight">🔥 Método Pé<br>Quente</h2>
+        <p id="volanteTexto" class="text-zinc-400 text-xl mt-5">Selecione exatamente 10 dezenas</p>
+        <div id="volanteGrid" class="grid grid-cols-5 gap-3 mt-8"></div>
+        <div class="flex justify-between items-center mt-8">
+          <span class="text-zinc-400 text-2xl">Selecionadas:</span>
+          <span id="contadorSelecionadas" class="text-emerald-400 font-black text-3xl">0</span>
+        </div>
+        <button onclick="gerarPeQuente()" class="w-full bg-yellow-500 hover:bg-yellow-400 transition text-black font-black text-2xl py-5 rounded-3xl mt-6">
+          GERAR DESDOBRAMENTO
+        </button>
+        <div id="resultadoPeQuente" class="mt-8 space-y-5"></div>
+      </section>
+
+      <section class="card green-border p-7">
+        <h2 class="text-4xl font-black leading-tight">📊 Painel de<br>Tendências</h2>
+        <div class="mt-10">
+          <h3 class="text-emerald-400 text-3xl font-black mb-5">Dezenas Fortes</h3>
+          <div id="fortesContainer" class="space-y-5"></div>
+        </div>
+        <div class="mt-12">
+          <h3 class="text-red-400 text-3xl font-black mb-5">Dezenas Fracas</h3>
+          <div id="fracasContainer" class="space-y-5"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // ======================================
+    // CONEXÃO OFICIAL COM O SUPABASE
+    // ======================================
+    const SUPABASE_URL = "https://nynjhaaksqmpgkndstoy.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable__cFKnB16Why0xJopDuL6dg_I3F4RSPQ";
+
+    const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Monitoramento de Sessão Ativa
+    window.addEventListener('DOMContentLoaded', async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        mostrarApp();
+      } else {
+        mostrarLogin();
+      }
+    });
+
+    async function handleLogin(event) {
+      event.preventDefault();
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+      const btn = document.getElementById('loginBtn');
+
+      btn.innerText = "VERIFICANDO...";
+      btn.disabled = true;
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email,
+        password: password,
+      });
+
+      if (error) {
+        alert("Acesso negado: " + error.message);
+        btn.innerText = "ENTRAR NO SISTEMA";
+        btn.disabled = false;
+      } else {
+        mostrarApp();
+      }
+    }
+
+    async function handleLogout() {
+      await supabase.auth.signOut();
+      mostrarLogin();
+    }
+
+    function mostrarApp() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appContent').classList.remove('hidden');
+      criarVolante();
+      carregarDados();
+    }
+
+    function mostrarLogin() {
+      document.getElementById('appContent').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+    // ======================================
+    // ESTRUTURA LÓGICA DO APLICATIVO
+    // ======================================
+    let modoAtual = "mega";
+    let megaHistorico = [];
+    let lotofacilHistorico = [];
+    let megaIndex = 0;
+    let lotofacilIndex = 0;
+    let selecionadas = [];
+
+    async function carregarDados() {
+      try {
+        const megaReq = await fetch("https://loteriascaixa-api.herokuapp.com/api/megasena/latest");
+        const lotofacilReq = await fetch("https://loteriascaixa-api.herokuapp.com/api/lotofacil/latest");
+        const megaAtual = await megaReq.json();
+        const lotofacilAtual = await lotofacilReq.json();
+
+        megaHistorico = [];
+        for (let i = 0; i < 15; i++) {
+          const concurso = megaAtual.concurso - i;
+          const req = await fetch(`https://loteriascaixa-api.herokuapp.com/api/megasena/${concurso}`);
+          const data = await req.json();
+          megaHistorico.push({ numero: data.concurso, data: data.data, dezenas: data.dezenas });
+        }
+
+        lotofacilHistorico = [];
+        for (let i = 0; i < 15; i++) {
+          const concurso = lotofacilAtual.concurso - i;
+          const req = await fetch(`https://loteriascaixa-api.herokuapp.com/api/lotofacil/${concurso}`);
+          const data = await req.json();
+          lotofacilHistorico.push({ numero: data.concurso, data: data.data, dezenas: data.dezenas });
+        }
+
+        atualizarHistorico("mega");
+        atualizarHistorico("lotofacil");
+        calcularTendencias();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function navegarHistorico(tipo, direcao) {
+      if (tipo === "mega") {
+        const novo = megaIndex + direcao;
+        if (novo >= 0 && novo < megaHistorico.length) { megaIndex = novo; actualizarHistorico("mega"); }
+      } else {
+        const novo = lotofacilIndex + direcao;
+        if (novo >= 0 && novo < lotofacilHistorico.length) { lotofacilIndex = novo; actualizarHistorico("lotofacil"); }
+      }
+    }
+
+    function actualizarHistorico(tipo) {
+      if (tipo === "mega") {
+        const c = megaHistorico[megaIndex]; if (!c) return;
+        document.getElementById("megaInfo").innerHTML = `Concurso #${c.numero} • ${c.data}`;
+        document.getElementById("megaNumeros").innerHTML = c.dezenas.map(n => `<div class="history-ball bg-emerald-500 text-black">${n}</div>`).join("");
+      } else {
+        const c = lotofacilHistorico[lotofacilIndex]; if (!c) return;
+        document.getElementById("lotofacilInfo").innerHTML = `Concurso #${c.numero} • ${c.data}`;
+        document.getElementById("lotofacilNumeros").innerHTML = c.dezenas.map(n => `<div class="history-ball bg-yellow-500 text-black">${n}</div>`).join("");
+      }
+    }
+
+    function calcularTendencias() {
+      const historico = modoAtual === "mega" ? megaHistorico : lotofacilHistorico;
+      const limite = modoAtual === "mega" ? 60 : 25;
+      const mapa = {};
+      for (let i = 1; i <= limite; i++) { mapa[String(i).padStart(2, "0")] = 0; }
+      historico.forEach(c => { c.dezenas.forEach(d => { mapa[d]++; }); });
+      const ordenado = Object.entries(mapa).sort((a, b) => b[1] - a[1]);
+      renderTendencias(ordenado.slice(0, 3), [...ordenado].reverse().slice(0, 3));
+    }
+
+    function renderTendencias(fortes, fracas) {
+      const fortesContainer = document.getElementById("fortesContainer");
+      const fracasContainer = document.getElementById("fracasContainer");
+      fortesContainer.innerHTML = ""; fracasContainer.innerHTML = "";
+      const max = fortes[0][1];
+
+      fortes.forEach(item => {
+        const pct = (item[1] / max) * 100;
+        fortesContainer.innerHTML += `<div class="bg-zinc-900 rounded-3xl p-5"><div class="flex justify-between mb-4 text-2xl"><span>${item[0]}</span><span>${item[1]}x</span></div><div class="bar-bg"><div class="bar-fill-green" style="width:${pct}%"></div></div></div>`;
+      });
+      fracas.forEach(item => {
+        const pct = (item[1] / max) * 100;
+        fracasContainer.innerHTML += `<div class="bg-zinc-900 rounded-3xl p-5"><div class="flex justify-between mb-4 text-2xl"><span>${item[0]}</span><span>${item[1]}x</span></div><div class="bar-bg"><div class="bar-fill-red" style="width:${pct}%"></div></div></div>`;
+      });
+    }
+
+    function trocarModo(modo) {
+      modoAtual = modo;
+      document.querySelectorAll(".mode-btn").forEach(btn => btn.classList.remove("active"));
+      if (modo === "mega") {
+        document.getElementById("megaBtn").classList.add("active");
+        document.getElementById("volanteTexto").innerText = "Selecione exatamente 10 dezenas";
+      } else {
+        document.getElementById("lotofacilBtn").classList.add("active");
+        document.getElementById("volanteTexto").innerText = "Selecione dezenas estratégicas";
+      }
+      criarVolante();
+      calcularTendencias();
+    }
+
+    function criarVolante() {
+      selecionadas = [];
+      document.getElementById("contadorSelecionadas").innerText = 0;
+      const grid = document.getElementById("volanteGrid");
+      grid.innerHTML = "";
+      const total = modoAtual === "mega" ? 60 : 25;
+
+      for (let i = 1; i <= total; i++) {
+        const btn = document.createElement("button");
+        btn.className = "volante-btn"; btn.innerText = String(i).padStart(2, "0");
+        btn.onclick = () => toggleNumero(i, btn);
+        grid.appendChild(btn);
+      }
+    }
+
+    function toggleNumero(numero, el) {
+      if (selecionadas.includes(numero)) {
+        selecionadas = selecionadas.filter(n => n !== numero); el.classList.remove("active");
+      } else {
+        if (selecionadas.length >= 10) return;
+        selecionadas.push(numero); el.classList.add("active");
+      }
+      document.getElementById("contadorSelecionadas").innerText = selecionadas.length;
+    }
+
+    function gerarPalpite() {
+      let total = modoAtual === "mega" ? 6 : 15;
+      let limite = modoAtual === "mega" ? 60 : 25;
+      let nums = [];
+      while (nums.length < total) {
+        const n = Math.floor(Math.random() * limite) + 1;
+        if (!nums.includes(n)) nums.push(n);
+      }
+      nums.sort((a, b) => a - b);
+      document.getElementById("resultadoGerador").innerHTML = nums.map(n => `<div class="ball bg-emerald-500 text-black">${String(n).padStart(2, "0")}</div>`).join("");
+    }
+
+    function gerarPeQuente() {
+      const container = document.getElementById("resultadoPeQuente");
+      container.innerHTML = "";
+      if (selecionadas.length !== 10) { alert("Selecione exatamente 10 dezenas."); return; }
+
+      for (let i = 0; i < 10; i++) {
+        let jogo = [];
+        while (jogo.length < 6) {
+          const n = selecionadas[Math.floor(Math.random() * 10)];
+          if (!jogo.includes(n)) jogo.push(n);
+        }
+        jogo.sort((a, b) => a - b);
+        container.innerHTML += `<div class="bg-black border border-zinc-800 rounded-3xl p-5"><div class="text-yellow-500 font-black text-2xl mb-4">Volante ${i + 1}</div><div class="flex flex-wrap gap-3">${jogo.map(n => `<div class="ball bg-yellow-500 text-black">${String(n).padStart(2, "0")}</div>`).join("")}</div></div>`;
+      }
+    }
+  </script>
+</body>
+
+</html>
